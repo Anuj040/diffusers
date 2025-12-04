@@ -50,7 +50,7 @@ from diffusers.utils import check_min_version, deprecate, is_wandb_available, ma
 from diffusers.utils.hub_utils import load_or_create_model_card, populate_model_card
 from diffusers.utils.import_utils import is_xformers_available
 from diffusers.utils.torch_utils import is_compiled_module
-
+from PIL import Image
 
 if is_wandb_available():
     import wandb
@@ -742,6 +742,16 @@ def main():
             cache_dir=args.cache_dir,
             data_dir=args.train_data_dir,
         )
+    elif ".csv" in args.train_data_dir or ".json" in args.train_data_dir:
+        dataset = load_dataset(
+                "csv",
+                data_files={"train": args.train_data_dir}
+            )
+        def load_image(example):
+            image_path = Path(args.train_data_dir).parent / example['file_name']
+            example["image"] = Image.open(image_path)
+            return example
+        dataset = dataset.map(load_image)
     else:
         data_files = {}
         if args.train_data_dir is not None:
