@@ -269,7 +269,7 @@ def parse_args():
     parser.add_argument(
         "--validation_prompts",
         type=str,
-        default=None,
+        default=["Artificial Intelligence", "Mount Fuji", "Eiffel Tower", "Serenity"],
         nargs="+",
         help=("A set of prompts evaluated every `--validation_epochs` and logged to `--report_to`."),
     )
@@ -747,6 +747,7 @@ def main():
                 "csv",
                 data_files={"train": args.train_data_dir}
             )
+        # dataset["train"] = dataset["train"]#.select(range(5000))
         def load_image(example):
             image_path = Path(args.train_data_dir).parent / example['file_name']
             example["image"] = Image.open(image_path)
@@ -1162,6 +1163,11 @@ def main():
                 with torch.autocast("cuda"):
                     image = pipeline(args.validation_prompts[i], num_inference_steps=20, generator=generator).images[0]
                 images.append(image)
+
+            if is_wandb_available() and args.report_to in ["wandb", "all"]:
+                import wandb
+                wandb_images = [wandb.Image(img, caption=f"{i}: {args.validation_prompts[i]}") for i, img in enumerate(images)]
+                wandb.log({"final_inference": wandb_images})
 
         if args.push_to_hub:
             save_model_card(args, repo_id, images, repo_folder=args.output_dir)

@@ -1,4 +1,4 @@
-.PHONY: deps_table_update modified_only_fixup extra_style_checks quality style fixup fix-copies test test-examples
+.PHONY: deps_table_update modified_only_fixup extra_style_checks quality style fixup fix-copies test test-examples sample-train, setup-project
 
 # make sure to test the local checkout in scripts and not the pre-installed one (don't use quotes!)
 export PYTHONPATH = src
@@ -94,3 +94,26 @@ post-release:
 
 post-patch:
 	python utils/release.py --post_release --patch
+
+sample-train:
+	accelerate launch --mixed_precision="fp16"  examples/text_to_image/train_text_to_image.py \
+	--train_data_dir data/kanji_images_128/captions.csv \
+	--pretrained_model_name_or_path="CompVis/stable-diffusion-v1-4" \
+	--use_ema \
+	--resolution=128 --center_crop \
+	--train_batch_size=64 \
+	--gradient_accumulation_steps=4 \
+	--gradient_checkpointing \
+	--validation_epochs=3 \
+	--num_train_epochs=15 \
+	--learning_rate=1e-05 \
+	--max_grad_norm=1 \
+	--lr_scheduler="constant" --lr_warmup_steps=0 \
+	--output_dir="kanji-model" \
+	--report_to="wandb" \
+	# --max_train_steps=30 \
+
+setup-project:
+	pip install .
+	cd examples/text_to_image && pip install -r requirements.txt
+	wandb login
