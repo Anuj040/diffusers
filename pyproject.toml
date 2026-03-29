@@ -30,3 +30,9 @@ skip-magic-trailing-comma = false
 
 # Like Black, automatically detect the appropriate line ending.
 line-ending = "auto"
+
+[dependency-groups]
+dev = [
+    "accelerate>=1.12.0",
+    "huggingface-hub==0.34.0",
+]

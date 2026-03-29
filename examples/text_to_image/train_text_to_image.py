@@ -50,7 +50,7 @@ from diffusers.utils import check_min_version, deprecate, is_wandb_available, ma
 from diffusers.utils.hub_utils import load_or_create_model_card, populate_model_card
 from diffusers.utils.import_utils import is_xformers_available
 from diffusers.utils.torch_utils import is_compiled_module
-
+from PIL import Image
 
 if is_wandb_available():
     import wandb
@@ -177,8 +177,9 @@ def log_validation(vae, text_encoder, tokenizer, unet, args, accelerator, weight
 
     for tracker in accelerator.trackers:
         if tracker.name == "tensorboard":
-            np_images = np.stack([np.asarray(img) for img in images])
-            tracker.writer.add_images("validation", np_images, epoch, dataformats="NHWC")
+            pass
+            # np_images = np.stack([np.asarray(img) for img in images])
+            # tracker.writer.add_images("validation", np_images, epoch, dataformats="NHWC")
         elif tracker.name == "wandb":
             tracker.log(
                 {
@@ -269,7 +270,7 @@ def parse_args():
     parser.add_argument(
         "--validation_prompts",
         type=str,
-        default=None,
+        default=["Artificial Intelligence", "Mount Fuji", "Eiffel Tower", "Serenity"],
         nargs="+",
         help=("A set of prompts evaluated every `--validation_epochs` and logged to `--report_to`."),
     )
@@ -742,6 +743,17 @@ def main():
             cache_dir=args.cache_dir,
             data_dir=args.train_data_dir,
         )
+    elif ".csv" in args.train_data_dir or ".json" in args.train_data_dir:
+        dataset = load_dataset(
+                "csv",
+                data_files={"train": args.train_data_dir}
+            )
+        # dataset["train"] = dataset["train"]#.select(range(5000))
+        def load_image(example):
+            image_path = Path(args.train_data_dir).parent / example['file_name']
+            example["image"] = Image.open(image_path)
+            return example
+        dataset = dataset.map(load_image)
     else:
         data_files = {}
         if args.train_data_dir is not None:
@@ -1152,6 +1164,11 @@ def main():
                 with torch.autocast("cuda"):
                     image = pipeline(args.validation_prompts[i], num_inference_steps=20, generator=generator).images[0]
                 images.append(image)
+
+            if is_wandb_available() and args.report_to in ["wandb", "all"]:
+                import wandb
+                wandb_images = [wandb.Image(img, caption=f"{i}: {args.validation_prompts[i]}") for i, img in enumerate(images)]
+                wandb.log({"final_inference": wandb_images})
 
         if args.push_to_hub:
             save_model_card(args, repo_id, images, repo_folder=args.output_dir)

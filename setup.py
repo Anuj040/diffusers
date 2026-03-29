@@ -98,12 +98,12 @@ _deps = [
     "Pillow",  # keep the PIL.Image.Resampling deprecation away
     "accelerate>=0.31.0",
     "compel==0.1.8",
-    "datasets",
+    "datasets==2.17.0",
     "filelock",
     "flax>=0.4.1",
     "hf-doc-builder>=0.3.0",
     "httpx<1.0.0",
-    "huggingface-hub>=0.34.0,<2.0",
+    "huggingface-hub==0.34.0",
     "requests-mock==1.10.0",
     "importlib_metadata",
     "invisible-watermark>=0.2.0",
@@ -117,7 +117,7 @@ _deps = [
     "librosa",
     "numpy",
     "parameterized",
-    "peft>=0.17.0",
+    "peft==0.10.0",
     "protobuf>=3.20.3,<4",
     "pytest",
     "pytest-timeout",
@@ -140,12 +140,13 @@ _deps = [
     "tiktoken>=0.7.0",
     "torch>=1.4",
     "torchvision",
-    "transformers>=4.41.2",
+    "transformers==4.37.0",
     "urllib3<=2.0.0",
     "black",
     "phonemizer",
     "opencv-python",
     "timm",
+    "wandb"
 ]
 
 # this is a lookup table with items like:
